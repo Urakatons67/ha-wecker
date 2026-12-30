@@ -53,3 +53,7 @@ Die genauen Entitäts-IDs hängen von der Sprache und vom Profilnamen ab.
 ## Lizenz
 
 MIT
+
+## Aussehen
+
+Ist in Home Assistant ein Standard-Theme festgelegt (Aktion `frontend.set_theme`), übernimmt die Seite dessen Farben, Kacheln und Hintergrund, passend zu hell oder dunkel. Sonst gilt das Theme aus dem Benutzerprofil.

@@ -52,9 +52,30 @@ class WeckerPanel extends HTMLElement {
     this.shadowRoot.addEventListener("change", (e) => this._onChange(e));
   }
 
+  // Standard-Theme von Home Assistant auf die Seite legen, mit den Farben für hell oder dunkel.
+  // Ohne Standard-Theme bleibt es beim Theme aus dem Benutzerprofil.
+  _applyTheme(h) {
+    const th = h.themes || {};
+    const t = (th.themes || {})[th.default_theme];
+    if (this._theme && this._theme.t === t && this._theme.dark === th.darkMode) return;
+    ((this._theme && this._theme.vars) || []).forEach((v) => this.style.removeProperty(v));
+    const { modes, ...base } = t || {};
+    const all = { ...base, ...((modes || {})[th.darkMode ? "dark" : "light"] || {}) };
+    const vars = [];
+    for (const [k, v] of Object.entries(all)) {
+      if (typeof v === "object" || k.startsWith("card-mod")) continue;
+      this.style.setProperty(`--${k}`, String(v));
+      vars.push(`--${k}`);
+    }
+    this.toggleAttribute("themed", !!t);
+    this.style.colorScheme = t ? (th.darkMode ? "dark" : "light") : "";
+    this._theme = { t, dark: th.darkMode, vars };
+  }
+
   set hass(h) {
     const first = !this._hass;
     this._hass = h;
+    this._applyTheme(h);
     if (this._menu) this._menu.hass = h;
     if (first) this._load();
     // Klingeln live anzeigen: ändert sich eine „Klingelt“-Entität, neu laden
@@ -546,6 +567,18 @@ button.link { border:0; background:none; color:var(--primary-color); padding:4px
 .filebtn input { display:none; }
 code { font-size:12px; background:var(--primary-background-color); padding:1px 4px; border-radius:4px; }
 .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#323232; color:#fff; padding:10px 18px; border-radius:8px; font-size:14px; z-index:10; max-width:90vw; }
+/* Darstellung mit Standard-Theme: Flächen, Rahmen und Hintergrund wie auf den Dashboards */
+:host([themed]) { position:relative; isolation:isolate; }
+:host([themed])::before { content:""; position:fixed; inset:0; z-index:-1; background:var(--lovelace-background, var(--primary-background-color)); }
+:host([themed]) :is(header, nav, main) { --card-background-color:var(--ha-card-background, #fff); }
+:host([themed]) header { background:none; color:var(--primary-text-color); }
+:host([themed]) header h1 { font-weight:500; }
+:host([themed]) .pswitch { background:var(--secondary-background-color); }
+:host([themed]) :is(nav, .card, .alarm) { border:var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); border-radius:var(--ha-card-border-radius, 12px); box-shadow:var(--ha-card-box-shadow, none); }
+:host([themed]) nav { max-width:728px; margin:4px auto 0; width:calc(100% - 32px); box-sizing:border-box; padding:4px; gap:4px; }
+:host([themed]) .tab { border:0; border-radius:calc(var(--ha-card-border-radius, 12px) - 5px); padding:10px 8px; }
+:host([themed]) .tab.on { background:color-mix(in srgb, var(--primary-color) 16%, transparent); }
+:host([themed]) button.primary { border-radius:var(--ha-card-border-radius, 12px); }
 `;
 
 customElements.define("wecker-panel", WeckerPanel);
